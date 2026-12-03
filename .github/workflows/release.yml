@@ -64,8 +64,8 @@ jobs:
           path: release
       - name: Publish downloadable release files
         run: |
-          gh release view v1.1.1 >/dev/null 2>&1 || gh release create v1.1.1 --title "Aero Strike 3D 1.1.1" --notes "Windows installer and portrait Android APK."
-          gh release upload v1.1.1 release/Aero-Strike-3D-Windows-Setup.exe release/aero-strike-3d-android.apk --clobber
+          gh release view v1.1.2 >/dev/null 2>&1 || gh release create v1.1.2 --title "Aero Strike 3D 1.1.2" --notes "Improved ocean battlefield, island scenery, enemy aircraft formations, and aerial camera. Windows installer and portrait Android APK."
+          gh release upload v1.1.2 release/Aero-Strike-3D-Windows-Setup.exe release/aero-strike-3d-android.apk --clobber
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
