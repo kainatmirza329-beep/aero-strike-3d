@@ -126,7 +126,7 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
     renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;viewport.appendChild(renderer.domElement);
   }catch(_){$('bootError').classList.remove('hidden');$('bootError').querySelector('p').textContent='This device could not start WebGL 3D. Try another browser or device.';return;}
   scene=new THREE.Scene();scene.background=new THREE.Color(0x0a3554);scene.fog=new THREE.Fog(0x0a3554,130,340);
-  camera=new THREE.PerspectiveCamera(56,innerWidth/innerHeight,.1,520);camera.position.set(0,42,14);camera.lookAt(0,0,-15);
+  camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.1,520);camera.position.set(0,55,14);camera.lookAt(0,0,-33);
   scene.add(new THREE.HemisphereLight(0xcaf2ff,0x142638,1.65));
   const sun=new THREE.DirectionalLight(0xffe3b5,2.35);sun.position.set(-8,24,8);scene.add(sun);
   const rim=new THREE.DirectionalLight(0x56d9ff,1.1);rim.position.set(8,12,-22);scene.add(rim);
@@ -152,10 +152,10 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
     for(let i=0;i<count;i++){const a=i/count*Math.PI*2,r=radius*variation[i];points.push([Math.cos(a)*r,Math.sin(a)*r]);}
     function contour(scale){const s=new THREE.Shape();points.forEach((p,i)=>{const px=p[0]*scale,py=p[1]*scale;if(i===0)s.moveTo(px,py);else s.lineTo(px,py);});s.closePath();return s;}
     const topY=radius*.54+1.15,rockShape=contour(1),rock=new THREE.ExtrudeGeometry(rockShape,{depth:2.5+radius*.24,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.24,bevelThickness:.28});rock.rotateX(Math.PI/2);
-    addMesh(g,rock,material(0x4a5260,.92,.04),[0,topY,0]);
-    const beach=new THREE.ShapeGeometry(contour(.99));beach.rotateX(-Math.PI/2);addMesh(g,beach,material(0xe1c995,.88,.02),[0,topY+.008,0]);
+    addMesh(g,rock,material(0x5c5a50,.92,.04,{emissive:0x171612,emissiveIntensity:.32}),[0,topY,0]);
+    const beach=new THREE.ShapeGeometry(contour(.99));beach.rotateX(-Math.PI/2);addMesh(g,beach,new THREE.MeshBasicMaterial({color:0xe5cf9c,side:THREE.DoubleSide}),[0,topY+.045,0]);
     const grassGeo=new THREE.ShapeGeometry(contour(.78));grassGeo.rotateX(-Math.PI/2);const greens=[0x287857,0x357e56,0x4b895d,0x2f7568],green=greens[Math.floor(Math.random()*greens.length)];
-    addMesh(g,grassGeo,material(green,.94,.01),[0,topY+.018,0]);
+    addMesh(g,grassGeo,new THREE.MeshBasicMaterial({color:green,side:THREE.DoubleSide}),[0,topY+.065,0]);
     const foam=addMesh(g,new THREE.TorusGeometry(radius*.91,.075,5,32),new THREE.MeshBasicMaterial({color:0xb6e9df,transparent:true,opacity:.32,depthWrite:false,side:THREE.DoubleSide}),[0,topY+.03,0]);foam.rotation.x=Math.PI/2;
     const rockMat=material(0x77746b,.96,.01),woodMat=material(0x75533b,.95,.02),leafMat=material(0x236747,.98,.01);
     for(let i=0;i<2+Math.floor(Math.random()*2);i++){const a=Math.random()*Math.PI*2,r=radius*(.18+Math.random()*.48),px=Math.cos(a)*r,pz=Math.sin(a)*r;addMesh(g,new THREE.IcosahedronGeometry(.35+Math.random()*.42,1),rockMat,[px,topY+.2,pz],[1.2,.7,.9]);}
@@ -173,7 +173,7 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
     islands.forEach(o=>scene.remove(o.group));islands=[];clouds.forEach(c=>scene.remove(c));clouds=[];
     for(let i=0;i<17;i++){const side=Math.random()<.5?-1:1;makeIsland(side*(7+Math.random()*15),-180+Math.random()*215,3.5+Math.random()*3.5,palette);}
     for(let i=0;i<9;i++)makeIsland((Math.random()-.5)*40,-175+Math.random()*205,1.5+Math.random()*1.8,palette);
-    for(let i=0;i<7;i++)makeCloud((Math.random()-.5)*55,18+Math.random()*13,-180+Math.random()*210,.5+Math.random()*.4);
+    for(let i=0;i<3;i++)makeCloud((Math.random()-.5)*48,29+Math.random()*5,-155+Math.random()*100,.28+Math.random()*.18);
   }
   resetWorldDecor(0x63d7ee);
   const GLASS=new THREE.MeshPhysicalMaterial({color:0x7be5ff,roughness:.13,metalness:.2,transparent:true,opacity:.65,clearcoat:.8});
@@ -413,7 +413,7 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
         if(state.shake>0){state.shake=Math.max(0,state.shake-dt);renderer.domElement.style.transform='translate('+((Math.random()-.5)*state.shake*10)+'px,'+((Math.random()-.5)*state.shake*8)+'px)';}else renderer.domElement.style.transform='';
       }
     }catch(error){reportFrameFault(error,'simulation');}
-    try{camera.position.lerp(new THREE.Vector3(player.position.x*.25,42,player.position.z+5),1-Math.pow(.001,dt));camera.lookAt(new THREE.Vector3(player.position.x*.35,0,player.position.z-24));renderer.render(scene,camera);}
+    try{camera.position.lerp(new THREE.Vector3(player.position.x*.25,55,player.position.z+5),1-Math.pow(.001,dt));camera.lookAt(new THREE.Vector3(player.position.x*.35,0,player.position.z-42));renderer.render(scene,camera);}
     catch(error){reportFrameFault(error,'render');$('bootError').classList.remove('hidden');$('bootError').querySelector('p').textContent='The 3D view could not render: '+String(error&&error.message||error);}
   }
   function resize(){camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<innerHeight?57:48;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,save.settings.quality==='high'?1.6:1));}
