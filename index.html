@@ -9,7 +9,7 @@
 :root{--ink:#071322;--panel:rgba(7,17,31,.84);--line:rgba(189,225,255,.2);--ice:#d9f1ff;--muted:#91acc4;--cyan:#5ce1ff;--gold:#ffd36e;--red:#ff5c6c;--green:#8dffcb}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#061628;color:var(--ice);font-family:Inter,Segoe UI,Arial,sans-serif;user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
-#viewport{position:fixed;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 16%,#42b5d3,#0c3155 55%,#071322)}
+#viewport{position:fixed;inset:0;z-index:2;overflow:hidden;background:radial-gradient(ellipse at 50% 16%,#42b5d3,#0c3155 55%,#071322)}
 #viewport canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 44%,transparent 40%,rgba(3,8,18,.44) 100%);z-index:1}
 .grain{position:absolute;inset:0;pointer-events:none;opacity:.08;z-index:1;background-image:radial-gradient(#fff .55px,transparent .7px);background-size:4px 4px;mix-blend-mode:screen}
@@ -43,7 +43,7 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
 .action-buttons{display:grid;grid-template-columns:repeat(2,clamp(61px,13vw,86px));gap:8px;pointer-events:auto}.action-buttons button{height:clamp(50px,11vw,72px);border:1px solid #d2eeff77;border-radius:18px;background:linear-gradient(145deg,#123955e8,#071322e8);font-size:9px;font-weight:1000;letter-spacing:1px;touch-action:none}.action-buttons button.fire{background:linear-gradient(145deg,#ffcf6d,#df7b35);color:#1a1107}.action-buttons button:active{filter:brightness(1.3);transform:scale(.96)}
 .control-hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);color:#cae2f2;font-size:9px;letter-spacing:1.2px;background:#06111fc7;border:1px solid var(--line);padding:8px 12px;border-radius:20px;white-space:nowrap}
 .boot-error{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:#071322;color:white;text-align:center;padding:24px}.boot-error button{padding:12px 22px;background:var(--gold);border:0;border-radius:10px;color:#111;font-weight:1000}
-@media(max-width:850px){.overlay{padding:12px;background:linear-gradient(0deg,rgba(4,12,24,.68),rgba(4,12,24,.22))}.menu-layout{grid-template-columns:1fr;gap:6px;max-width:560px}.hero-copy{padding:4px 7px}.hero-copy h1{font-size:clamp(42px,11vw,68px);margin:10px 0}.hero-copy p{font-size:11px;margin:6px 0}.tag-row{display:none}.eyebrow{font-size:8px}.panel{padding:14px}.stage-summary{padding:8px;margin-top:8px}.stage-badge{width:38px;height:38px}.menu-stats{margin:8px 0}.button{padding:10px}.button.primary{padding:12px}.panel-foot{margin-top:7px}.touch-controls{display:flex}.control-hint{display:none}.health-card{top:62px;width:min(230px,55vw);padding:8px}.mission-card{top:117px;max-width:220px;font-size:9px}.topbar{left:9px;right:9px;top:8px;gap:6px}.hud-chip{min-width:62px;padding:6px 8px}.hud-chip b{font-size:14px}.hud-chip span{font-size:7px}.brand{font-size:12px}.brand small{font-size:7px}.mini-button{padding:7px 9px;font-size:9px}.stage-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:850px){.overlay{display:block;overflow-y:auto;overscroll-behavior:contain;padding:12px;background:linear-gradient(0deg,rgba(4,12,24,.68),rgba(4,12,24,.22));-webkit-overflow-scrolling:touch}.menu-layout{min-height:calc(100dvh - 24px);grid-template-columns:1fr;align-content:center;gap:6px;max-width:560px;margin:0 auto;padding:clamp(0px,calc((100dvh - 620px)/2),54px) 0}.hero-copy{padding:4px 7px}.hero-copy h1{font-size:clamp(42px,11vw,68px);margin:8px 0}.hero-copy p{display:none}.tag-row{display:none}.eyebrow{font-size:8px}.panel{padding:14px}.stage-summary{padding:8px;margin-top:8px}.stage-badge{width:38px;height:38px}.menu-stats{margin:8px 0}.button{padding:10px}.button.primary{display:block;width:100%;min-height:54px;padding:14px;font-size:15px;touch-action:manipulation}.panel-foot{margin-top:7px}.touch-controls{display:flex}.control-hint{display:none}.health-card{top:62px;width:min(230px,55vw);padding:8px}.mission-card{top:117px;max-width:220px;font-size:9px}.topbar{left:9px;right:9px;top:8px;gap:6px}.hud-chip{min-width:62px;padding:6px 8px}.hud-chip b{font-size:14px}.hud-chip span{font-size:7px}.brand{font-size:12px}.brand small{font-size:7px}.mini-button{padding:7px 9px;font-size:9px}.stage-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-height:600px) and (min-width:851px){.hero-copy{padding:8px}.hero-copy h1{font-size:66px}.hero-copy p{margin:9px 0}.panel{padding:14px}.menu-layout{gap:12px}.panel-foot{margin-top:7px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
@@ -115,7 +115,7 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
   const maxHull=()=>100+save.upgrades.hull*12, maxShield=()=>100+save.upgrades.shield*15;
   let renderer,scene,camera,clock,sea,seaPositions,player,previewEnemy,starField;
   let enemies=[],projectiles=[],pickups=[],particles=[],islands=[],clouds=[];
-  let selectedStage=Math.min(STAGES.length-1,Number(save.unlockedStage)||0),running=false,paused=false,mode='campaign',audioCtx=null,toastTimer=0,lastShot=0;
+  let selectedStage=Math.min(STAGES.length-1,Number(save.unlockedStage)||0),running=false,paused=false,mode='campaign',audioCtx=null,toastTimer=0,lastShot=0,animationStarted=false,frameFaultReported=false;
   const state={stage:0,time:0,score:0,kills:0,rescued:0,hull:100,shield:100,bombs:2,lives:3,spawned:0,nextSpawn:1,rescueAt:10,boss:null,bossSpawned:false,invuln:0,shake:0,fire:false,boost:false,stick:{x:0,y:0},endlessWave:1,fireCooldown:0};
   const keys=Object.create(null),touchDevice=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0,viewport=$('viewport');
   if(!window.THREE){$('bootError').classList.remove('hidden');$('retry3d').addEventListener('click',()=>location.reload());return;}
@@ -125,7 +125,7 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
     renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;viewport.appendChild(renderer.domElement);
   }catch(_){$('bootError').classList.remove('hidden');$('bootError').querySelector('p').textContent='This device could not start WebGL 3D. Try another browser or device.';return;}
   scene=new THREE.Scene();scene.background=new THREE.Color(0x55b9d4);scene.fog=new THREE.Fog(0x55b9d4,70,235);
-  camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,480);camera.position.set(0,16,25);camera.lookAt(0,0,-17);
+  camera=new THREE.PerspectiveCamera(56,innerWidth/innerHeight,.1,480);camera.position.set(0,16,25);camera.lookAt(0,0,-12);
   scene.add(new THREE.HemisphereLight(0xcaf2ff,0x27364d,2.05));
   const sun=new THREE.DirectionalLight(0xffe3b5,3);sun.position.set(-8,18,8);scene.add(sun);
   const rim=new THREE.DirectionalLight(0x56d9ff,1.8);rim.position.set(8,7,-22);scene.add(rim);
@@ -238,6 +238,7 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
     if(state.boss){scene.remove(state.boss.mesh);state.boss=null;}
   }
   function beginMission(index,kind){
+    startRenderLoop();
     closeModal();$('resultScreen').classList.add('hidden');$('pauseScreen').classList.add('hidden');$('menu').classList.add('hidden');cleanActors();mode=kind||'campaign';
     state.stage=index;state.time=0;state.score=0;state.kills=0;state.rescued=0;state.spawned=0;state.nextSpawn=1;state.rescueAt=9;state.bossSpawned=false;state.bombs=2;state.lives=3;state.invuln=1.5;state.shake=0;state.endlessWave=1;state.fireCooldown=0;state.tempGun=0;
     state.hull=maxHull();state.shield=Math.min(maxShield(),75+save.upgrades.shield*15);state.fire=false;state.boost=false;state.stick={x:0,y:0};state.boss=null;
@@ -376,16 +377,21 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
     if(navigator.share){navigator.share({title:'Aero Strike 3D',text:text,url:gameUrl}).catch(e=>{if(e.name!=='AbortError')showToast('COULD NOT OPEN SHARE MENU');});return;}
     if(navigator.clipboard)navigator.clipboard.writeText(text).then(()=>showToast('GAME AND APK LINKS COPIED')).catch(()=>window.prompt('Copy game links',text));else window.prompt('Copy game links',text);
   }
+  function reportFrameFault(error,phase){if(frameFaultReported)return;frameFaultReported=true;console.error('Aero Strike 3D '+phase+' error:',error);showToast('FLIGHT SYSTEM RECOVERING · '+String(error&&error.message||error).slice(0,68),5000);}
+  function startRenderLoop(){if(animationStarted)return;animationStarted=true;requestAnimationFrame(animate);}
   function animate(){
-    requestAnimationFrame(animate);const dt=Math.min(.04,clock.getDelta());
-    if(!running||paused){
-      const t=performance.now()*.00035;if(player&&!running){player.position.x=Math.sin(t*3)*.45;player.position.y=.22+Math.sin(t*4)*.12;player.rotation.z=Math.sin(t*3)*.035;}
-      if(previewEnemy){previewEnemy.position.x=-7+Math.sin(t*4)*2.4;previewEnemy.position.z=-21+Math.cos(t*2)*1.3;}updateWorld(dt,2.2);
-    }else{
-      updatePlayer(dt);updateMission(dt);updateActors(dt);updateWorld(dt,(keys.ShiftLeft||state.boost)?25:17);refreshHud();
-      if(state.shake>0){state.shake=Math.max(0,state.shake-dt);renderer.domElement.style.transform='translate('+((Math.random()-.5)*state.shake*10)+'px,'+((Math.random()-.5)*state.shake*8)+'px)';}else renderer.domElement.style.transform='';
-    }
-    camera.position.lerp(new THREE.Vector3(player.position.x*.3,16,25),1-Math.pow(.001,dt));camera.lookAt(new THREE.Vector3(player.position.x*.42,0,-22));renderer.render(scene,camera);
+    if(!animationStarted)return;requestAnimationFrame(animate);const dt=Math.min(.04,clock.getDelta());
+    try{
+      if(!running||paused){
+        const t=performance.now()*.00035;if(player&&!running){player.position.x=Math.sin(t*3)*.45;player.position.y=.22+Math.sin(t*4)*.12;player.rotation.z=Math.sin(t*3)*.035;}
+        if(previewEnemy){previewEnemy.position.x=-7+Math.sin(t*4)*2.4;previewEnemy.position.z=-21+Math.cos(t*2)*1.3;}updateWorld(dt,2.2);
+      }else{
+        updatePlayer(dt);updateMission(dt);updateActors(dt);updateWorld(dt,(keys.ShiftLeft||state.boost)?25:17);refreshHud();
+        if(state.shake>0){state.shake=Math.max(0,state.shake-dt);renderer.domElement.style.transform='translate('+((Math.random()-.5)*state.shake*10)+'px,'+((Math.random()-.5)*state.shake*8)+'px)';}else renderer.domElement.style.transform='';
+      }
+    }catch(error){reportFrameFault(error,'simulation');}
+    try{camera.position.lerp(new THREE.Vector3(player.position.x*.3,16,25),1-Math.pow(.001,dt));camera.lookAt(new THREE.Vector3(player.position.x*.42,0,-12));renderer.render(scene,camera);}
+    catch(error){reportFrameFault(error,'render');$('bootError').classList.remove('hidden');$('bootError').querySelector('p').textContent='The 3D view could not render: '+String(error&&error.message||error);}
   }
   function resize(){camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<innerHeight?57:48;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,save.settings.quality==='high'?1.6:1));}
   function bindHold(button,action){
@@ -415,7 +421,7 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
   $('pauseBtn').addEventListener('click',pauseGame);$('resumeBtn').addEventListener('click',pauseGame);$('retryBtn').addEventListener('click',()=>beginMission(state.stage,mode));
   $('quitBtn').addEventListener('click',setMenu);$('resultMenuBtn').addEventListener('click',setMenu);$('resultHangarBtn').addEventListener('click',()=>{$('resultScreen').classList.add('hidden');$('menu').classList.remove('hidden');renderHangar();});
   $('nextBtn').addEventListener('click',()=>{if($('resultKicker').textContent==='FLIGHT LOST'){beginMission(state.stage,mode);return;}if(mode==='endless'){setMenu();return;}selectedStage=Math.min(Math.min(STAGES.length-1,Number(save.unlockedStage)||0),state.stage+1);beginMission(selectedStage,'campaign');});
-  $('retry3d').addEventListener('click',()=>location.reload());updateMenu();resize();animate();
+  $('retry3d').addEventListener('click',()=>location.reload());updateMenu();resize();startRenderLoop();
 })();
 </script>
 </body>

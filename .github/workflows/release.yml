@@ -23,7 +23,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: aero-strike-windows
-          path: dist/Aero-Strike-3D-Windows.exe
+          path: dist/Aero-Strike-3D-Windows-Setup.exe
 
   android:
     runs-on: ubuntu-latest
@@ -64,8 +64,8 @@ jobs:
           path: release
       - name: Publish downloadable release files
         run: |
-          gh release view v1.0.0 >/dev/null 2>&1 || gh release create v1.0.0 --title "Aero Strike 3D 1.0.0" --notes "Portable Windows build and Android APK."
-          gh release upload v1.0.0 release/Aero-Strike-3D-Windows.exe release/aero-strike-3d-android.apk --clobber
+          gh release view v1.1.0 >/dev/null 2>&1 || gh release create v1.1.0 --title "Aero Strike 3D 1.1.0" --notes "Windows installer and portrait Android APK."
+          gh release upload v1.1.0 release/Aero-Strike-3D-Windows-Setup.exe release/aero-strike-3d-android.apk --clobber
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
