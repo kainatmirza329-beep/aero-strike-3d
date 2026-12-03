@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - name: Install and package portable Windows game
+      - name: Install and package Windows setup
         run: |
           npm install
           npm run build:win
