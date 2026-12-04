@@ -123,10 +123,10 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
   try{
     renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
     renderer.setPixelRatio(Math.min(devicePixelRatio||1,save.settings.quality==='high'?1.6:1));renderer.setSize(innerWidth,innerHeight);
-    renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;viewport.appendChild(renderer.domElement);
+    renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','Flight view. Use WASD or arrow keys to move and Space to fire.');renderer.domElement.style.outline='none';viewport.appendChild(renderer.domElement);
   }catch(_){$('bootError').classList.remove('hidden');$('bootError').querySelector('p').textContent='This device could not start WebGL 3D. Try another browser or device.';return;}
   scene=new THREE.Scene();scene.background=new THREE.Color(0x0a3554);scene.fog=new THREE.Fog(0x0a3554,130,340);
-  camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.1,520);camera.position.set(0,55,14);camera.lookAt(0,0,-33);
+  camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,520);camera.position.set(0,55,21);camera.lookAt(0,0,-18);
   scene.add(new THREE.HemisphereLight(0xcaf2ff,0x142638,1.65));
   const sun=new THREE.DirectionalLight(0xffe3b5,2.35);sun.position.set(-8,24,8);scene.add(sun);
   const rim=new THREE.DirectionalLight(0x56d9ff,1.1);rim.position.set(8,12,-22);scene.add(rim);
@@ -201,7 +201,8 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
     if(!enemy&&craftIndex%3===2)addMesh(g,new THREE.SphereGeometry(.19,12,8),new THREE.MeshBasicMaterial({color:0xffd36e}),[0,.2,-.65]);
     return g;
   }
-  player=createAircraft(CRAFTS[save.selectedCraft].color,false,save.selectedCraft);player.position.set(0,.2,9);scene.add(player);
+  function makePlayerAircraft(){const craft=createAircraft(CRAFTS[save.selectedCraft].color,false,save.selectedCraft);craft.scale.setScalar(1.25);const marker=addMesh(craft,new THREE.RingGeometry(2.25,2.48,32),new THREE.MeshBasicMaterial({color:0x42e8ff,transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false}),[0,-.34,.12]);marker.rotation.x=-Math.PI/2;return craft;}
+  player=makePlayerAircraft();player.position.set(0,.2,9);scene.add(player);
   previewEnemy=createAircraft(0xa93f53,true,1);previewEnemy.position.set(-7,1,-20);previewEnemy.scale.setScalar(.78);previewEnemy.rotation.y=Math.PI;scene.add(previewEnemy);
   function setStageLook(index){const palette=STAGES[index%STAGES.length].palette;scene.background.setHex(0x0a3554).lerp(new THREE.Color(palette),.12).lerp(new THREE.Color(0x06192f),.22);scene.fog.color.copy(scene.background);scene.fog.near=130;scene.fog.far=340;renderer.setClearColor(scene.background);resetWorldDecor(palette);}
   function addBurst(position,color,big){
@@ -222,7 +223,7 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
   function updateMenu(){
     const s=STAGES[selectedStage];$('stageBadge').textContent=String(selectedStage+1).padStart(2,'0');$('selectedStageName').textContent=s.name;$('selectedStageInfo').textContent=s.region+' · Rescue '+s.rescue+' pilots for bonus medals';
     $('bestScore').textContent=Number(save.best[selectedStage]||0).toLocaleString();$('medalCount').textContent=Object.values(save.medals).reduce((a,b)=>a+Number(b||0),0)+' / '+(STAGES.length*3);$('menuPilot').textContent=save.upgrades.gun>=4?'ACE PILOT':'ROOKIE PILOT';updateCredits();
-    if(player){scene.remove(player);player=createAircraft(CRAFTS[save.selectedCraft].color,false,save.selectedCraft);player.position.set(0,.2,9);scene.add(player);}
+    if(player){scene.remove(player);player=makePlayerAircraft();player.position.set(0,.2,9);scene.add(player);}
   }
   function showModal(title,html){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('modal').classList.remove('hidden');}
   function closeModal(){$('modal').classList.add('hidden');}
@@ -255,7 +256,7 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
     closeModal();$('resultScreen').classList.add('hidden');$('pauseScreen').classList.add('hidden');$('menu').classList.add('hidden');cleanActors();mode=kind||'campaign';
     state.stage=index;state.time=0;state.score=0;state.kills=0;state.rescued=0;state.spawned=0;state.nextSpawn=1;state.rescueAt=9;state.bossSpawned=false;state.bombs=2;state.lives=3;state.invuln=1.5;state.shake=0;state.endlessWave=1;state.fireCooldown=0;state.tempGun=0;
     state.hull=maxHull();state.shield=Math.min(maxShield(),75+save.upgrades.shield*15);state.fire=false;state.boost=false;state.stick={x:0,y:0};state.boss=null;
-    player.position.set(0,.22,9);player.rotation.set(0,0,0);setStageLook(index);$('hud').classList.remove('hidden');$('touchControls').style.display=touchDevice?'flex':'none';$('keyboardHint').classList.toggle('hidden',touchDevice);running=true;paused=false;clock.getDelta();refreshHud();playSound('win');
+    player.position.set(0,.22,9);player.rotation.set(0,0,0);setStageLook(index);$('hud').classList.remove('hidden');$('touchControls').style.display=touchDevice?'flex':'none';$('keyboardHint').classList.toggle('hidden',touchDevice);running=true;paused=false;if(!touchDevice)renderer.domElement.focus();clock.getDelta();refreshHud();playSound('win');
   }
   function startCampaign(){beginMission(selectedStage,'campaign');showToast('INCOMING RAID · FLIGHT LEAD TAKE POSITION',2400);}
   function startEndless(){beginMission(selectedStage,'endless');showToast('ENDLESS RUN · SURVIVE THE WAVES',2400);}
@@ -413,10 +414,10 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
         if(state.shake>0){state.shake=Math.max(0,state.shake-dt);renderer.domElement.style.transform='translate('+((Math.random()-.5)*state.shake*10)+'px,'+((Math.random()-.5)*state.shake*8)+'px)';}else renderer.domElement.style.transform='';
       }
     }catch(error){reportFrameFault(error,'simulation');}
-    try{camera.position.lerp(new THREE.Vector3(player.position.x*.25,55,player.position.z+5),1-Math.pow(.001,dt));camera.lookAt(new THREE.Vector3(player.position.x*.35,0,player.position.z-42));renderer.render(scene,camera);}
+    try{camera.position.lerp(new THREE.Vector3(player.position.x*.18,55,player.position.z+12),1-Math.pow(.001,dt));camera.lookAt(new THREE.Vector3(player.position.x*.18,0,player.position.z-27));renderer.render(scene,camera);}
     catch(error){reportFrameFault(error,'render');$('bootError').classList.remove('hidden');$('bootError').querySelector('p').textContent='The 3D view could not render: '+String(error&&error.message||error);}
   }
-  function resize(){camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<innerHeight?57:48;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,save.settings.quality==='high'?1.6:1));}
+  function resize(){camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<innerHeight?62:58;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,save.settings.quality==='high'?1.6:1));}
   function bindHold(button,action){
     const down=e=>{e.preventDefault();if(button.setPointerCapture)button.setPointerCapture(e.pointerId);if(action==='fire')state.fire=true;if(action==='boost')state.boost=true;if(action==='shield')useShield();if(action==='bomb')useBomb();};
     const up=e=>{if(e)e.preventDefault();if(action==='fire')state.fire=false;if(action==='boost')state.boost=false;};
@@ -427,8 +428,9 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
   function resetStick(){state.stick={x:0,y:0};stickPointer=null;knob.style.transform='translate(-50%,-50%)';}
   stick.addEventListener('pointerdown',e=>{e.preventDefault();stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);stickMove(e);});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)stickMove(e);});stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
   document.querySelectorAll('[data-action]').forEach(b=>bindHold(b,b.dataset.action));
-  addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.code==='Escape'){if(!$('modal').classList.contains('hidden'))closeModal();else if(!$('resultScreen').classList.contains('hidden'))setMenu();else pauseGame();}if(e.code==='KeyZ'&&!e.repeat)useShield();if(e.code==='KeyX'&&!e.repeat)useBomb();if(e.code==='Space')state.fire=true;if(e.code==='ShiftLeft'||e.code==='ShiftRight')state.boost=true;},{passive:false});
-  addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space')state.fire=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight')state.boost=keys.ShiftLeft||keys.ShiftRight;});
+  const movementKeys=new Set(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD']);
+  document.addEventListener('keydown',e=>{const code=e.code||(e.key&&e.key.startsWith('Arrow')?e.key:e.key&&e.key.length===1?'Key'+e.key.toUpperCase():e.key);if(movementKeys.has(code)||e.key===' '||String(e.key||'').startsWith('Arrow'))e.preventDefault();keys[code]=true;if(String(e.key||'').startsWith('Arrow'))keys[e.key]=true;if(e.code==='Escape'||e.key==='Escape'){if(!$('modal').classList.contains('hidden'))closeModal();else if(!$('resultScreen').classList.contains('hidden'))setMenu();else pauseGame();}if((e.code==='KeyZ'||e.key==='z'||e.key==='Z')&&!e.repeat)useShield();if((e.code==='KeyX'||e.key==='x'||e.key==='X')&&!e.repeat)useBomb();if(code==='Space'||e.key===' ')state.fire=true;if(e.code==='ShiftLeft'||e.code==='ShiftRight'||e.key==='Shift')state.boost=true;},true);
+  document.addEventListener('keyup',e=>{const code=e.code||(e.key&&e.key.startsWith('Arrow')?e.key:e.key&&e.key.length===1?'Key'+e.key.toUpperCase():e.key);keys[code]=false;if(String(e.key||'').startsWith('Arrow'))keys[e.key]=false;if(code==='Space'||e.key===' ')state.fire=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight'||e.key==='Shift')state.boost=keys.ShiftLeft||keys.ShiftRight;},true);
   addEventListener('blur',()=>{state.fire=false;state.boost=false;Object.keys(keys).forEach(k=>keys[k]=false);});
   addEventListener('resize',resize);
   $('startBtn').addEventListener('click',startCampaign);$('endlessBtn').addEventListener('click',startEndless);$('levelsBtn').addEventListener('click',renderStages);$('hangarBtn').addEventListener('click',renderHangar);$('helpBtn').addEventListener('click',renderHelp);$('settingsBtn').addEventListener('click',renderSettings);$('shareBtn').addEventListener('click',shareGame);
