@@ -1,4 +1,4 @@
-name: Build Windows EXE and Android APK
+name: Build and publish Aero Strike Android APK
 
 on:
   push:
@@ -9,22 +9,6 @@ permissions:
   contents: write
 
 jobs:
-  windows:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-      - name: Install and package Windows setup
-        run: |
-          npm install
-          npm run build:win
-      - uses: actions/upload-artifact@v6
-        with:
-          name: aero-strike-windows
-          path: dist/Aero-Strike-3D-Windows-Setup.exe
-
   android:
     runs-on: ubuntu-latest
     steps:
@@ -39,33 +23,30 @@ jobs:
       - uses: android-actions/setup-android@v4
       - name: Install Android SDK platform
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-      - name: Package Android APK
+      - name: Build the shareable APK
         run: |
-          mkdir -p app/src/main/assets
+          mkdir -p app/src/main/assets release
           cp index.html app/src/main/assets/index.html
           gradle --no-daemon assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk aero-strike-3d-android.apk
+          cp app/build/outputs/apk/debug/app-debug.apk release/aero-strike-3d-android.apk
       - uses: actions/upload-artifact@v6
         with:
           name: aero-strike-android
-          path: aero-strike-3d-android.apk
+          path: release/aero-strike-3d-android.apk
 
   publish:
-    needs: [windows, android]
+    needs: android
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v6
-        with:
-          name: aero-strike-windows
-          path: release
+      - uses: actions/checkout@v6
       - uses: actions/download-artifact@v6
         with:
           name: aero-strike-android
           path: release
-      - name: Publish downloadable release files
+      - name: Publish APK download
         run: |
-          gh release view v1.1.5 >/dev/null 2>&1 || gh release create v1.1.5 --title "Aero Strike 3D 1.1.5" --notes "Adds a land based battlefield with occasional water, aligned enemy waves, ground turrets, automatic cannons, arcade music, and an animated level select intro. Windows installer and Android APK."
-          gh release upload v1.1.5 release/Aero-Strike-3D-Windows-Setup.exe release/aero-strike-3d-android.apk --clobber
+          gh release view v1.1.6 >/dev/null 2>&1 || gh release create v1.1.6 --title "Aero Strike 3D 1.1.6" --notes "20-stage arcade flight campaign, touch drag controls, portrait Android layout, redesigned level route, and unique boss encounters. Android APK only."
+          gh release upload v1.1.6 release/aero-strike-3d-android.apk --clobber
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
