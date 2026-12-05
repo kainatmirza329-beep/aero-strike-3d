@@ -45,8 +45,8 @@ jobs:
           path: release
       - name: Publish APK download
         run: |
-          gh release view v1.1.8 >/dev/null 2>&1 || gh release create v1.1.8 --title "Aero Strike 3D 1.1.8" --notes "Adds spaced four-aircraft U-turn formations, auto-aim against ground units, improved tracked tanks, and stage-specific jungle, desert, river, and factory scenery. Android APK only."
-          gh release upload v1.1.8 release/aero-strike-3d-android.apk --clobber
+          gh release view v1.1.9 >/dev/null 2>&1 || gh release create v1.1.9 --title "Aero Strike 3D 1.1.9" --notes "Improves enemy pacing and formation spacing; adds kill stars, a plane-following health bar, new explosion and soundtrack audio, ash bursts, distinct oversized boss classes, and a boss crash sequence before mission-complete voiceover. Android APK only."
+          gh release upload v1.1.9 release/aero-strike-3d-android.apk --clobber
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
