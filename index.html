@@ -127,6 +127,7 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
   let renderer,scene,camera,clock,terrain,terrainTexture,waterTexture,player,previewEnemies=[],starField,blastNoiseBuffer=null,playerVitalsPoint=null;
   let enemies=[],projectiles=[],pickups=[],particles=[],landProps=[],waterPatches=[],groundEnemies=[],clouds=[];
   let selectedStage=Math.min(STAGES.length-1,Number(save.unlockedStage)||0),running=false,paused=false,mode='campaign',audioCtx=null,toastTimer=0,lastShot=0,animationStarted=false,frameFaultReported=false,musicTimer=null,musicNodes=[],musicStep=0;
+  const FLIGHT_Z_MIN=4.5,FLIGHT_Z_MAX=14.5;
   const state={stage:0,time:0,score:0,kills:0,stars:0,rescued:0,hull:100,shield:100,bombs:2,lives:3,spawned:0,nextSpawn:1,rescueAt:10,boss:null,bossSpawned:false,invuln:0,shake:0,fire:false,boost:false,endlessWave:1,fireCooldown:0};
   let flightPointer=null,touchTarget=null;
   const keys=Object.create(null),touchDevice=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0,viewport=$('viewport');
@@ -376,21 +377,38 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
   function spawnEnemy(kind,xOverride,zOverride,path,delay){
     if(enemies.length>26)return;const type=kind||'fighter',mesh=makeEnemyMesh(type),x=xOverride===undefined?(Math.random()-.5)*13:xOverride,z=zOverride===undefined?-78-Math.random()*5:zOverride,diff=1+state.stage*.12,baseHp=type==='bomber'?64:type==='ace'?35:type==='helicopter'?42:type==='drone'?28:25,wait=delay||0;
     mesh.position.set(x,4.1,z);mesh.visible=wait<=0;scene.add(mesh);const hp=baseHp*diff;
-    enemies.push({mesh,kind:type,hp:hp,maxHp:hp,baseX:x,startZ:z,z:z,path:path||null,phase:wait>0?'wait':'approach',delay:wait,turnZ:-39+Math.min(3,state.stage*.16),turnT:0,turnFromX:x,turnFromZ:-39,returnX:path?-path.side*10:THREE.MathUtils.clamp(-x*.72,-7,7),returnEnd:-78,speed:9.2+state.stage*.16+Math.random()*1.15,time:Math.random()*4,shoot:1.05+Math.random()*.45,points:type==='bomber'?180:type==='helicopter'?160:100});
+    enemies.push({mesh,kind:type,hp:hp,maxHp:hp,baseX:x,startZ:z,z:z,path:path||null,phase:wait>0?'wait':'approach',delay:wait,turnZ:-39+Math.min(3,state.stage*.16),turnT:0,turnFromX:x,turnFromZ:-39,returnX:path?path.toX:THREE.MathUtils.clamp(-x*.72,-7,7),returnEnd:-78,speed:13.5+state.stage*.24+Math.random()*.9,time:Math.random()*4,shoot:1.05+Math.random()*.45,points:type==='bomber'?180:type==='helicopter'?160:100});
   }
   function spawnEnemyFormation(){
-    if(enemies.length>18)return;const depth=-74-Math.random()*3,wave=state.spawned,sideSweep=wave%2===1,heavy=state.stage>=4&&wave%4===3,types=['fighter','fighter','fighter',state.stage>=2&&wave%3===2?'ace':'fighter'];
-    if(state.stage>=6&&heavy)types[3]='bomber';if(state.stage>=9&&wave%5===4)types[1]='helicopter';
-    if(sideSweep){[-1,1].forEach(side=>{for(let i=0;i<2;i++){const idx=(side<0?0:2)+i,kind=types[idx];spawnEnemy(kind,side*(17+i*1.5),depth-i*12,{side:side,offset:(i-.5)*2.2},i?.72:0);}});return;}
-    const center=(Math.random()-.5)*2.2,formation=[[-3.1,0],[3.1,0],[-7,-12],[7,-12]];
-    formation.forEach((pos,i)=>spawnEnemy(types[i],THREE.MathUtils.clamp(center+pos[0],-8.5,8.5),depth+pos[1],null,i<2?0:.72));
+    if(enemies.length>18)return;
+    const depth=-74,wave=state.spawned,cornerLanes=wave%2===1,heavy=state.stage>=4&&wave%4===3;
+    const types=['fighter','fighter','fighter',state.stage>=2&&wave%3===2?'ace':'fighter'];
+    if(state.stage>=6&&heavy)types[3]='bomber';
+    if(state.stage>=9&&wave%5===4)types[1]='helicopter';
+    if(cornerLanes){
+      // Two straight, parallel tracks enter from the upper corners; no crossing arcs.
+      for(let i=0;i<4;i++){
+        const side=i%2===0?-1:1,rank=Math.floor(i/2),fromX=side*(17.4+rank*.8),toX=side*(8.2+rank*.9);
+        spawnEnemy(types[i],fromX,depth-rank*11.5,{fromX:fromX,toX:toX},i*.2);
+      }
+      showToast('FORMATION · TWO CORNER LANES',1400);
+      return;
+    }
+    // A single-file column streams in with even spacing and a short arrival beat.
+    for(let i=0;i<4;i++)spawnEnemy(types[i],0,depth-i*10.2,null,i*.22);
+    showToast('FORMATION · SINGLE-FILE COLUMN',1400);
   }
   const BOSS_COLORS=[0x526b7a,0x837247,0x373c68,0x526a61,0x597787,0x8c4934,0x305873,0x586252,0x6b9bad,0x74534c,0x726359,0x38465d,0x673d73,0x345d70,0x788c99,0x5c6874,0x684d4b,0x526e48,0x645741,0x363b47];
   function bossBeam(parent,a,b,radius,mat){const av=new THREE.Vector3(a[0],a[1],a[2]),bv=new THREE.Vector3(b[0],b[1],b[2]),d=bv.clone().sub(av),mesh=addMesh(parent,new THREE.CylinderGeometry(radius*.72,radius,d.length(),7),mat,[0,0,0]);mesh.position.copy(av.add(bv).multiplyScalar(.5));mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return mesh;}
   function makeBossModel(index){
     const design=STAGES[index],type=design.bossType,color=BOSS_COLORS[index],hull=material(color,.48,.58),dark=material(0x222d39,.5,.45),accent=new THREE.MeshStandardMaterial({color:0xff7956,emissive:0xe84423,emissiveIntensity:1.35,metalness:.25,roughness:.35}),glass=new THREE.MeshPhysicalMaterial({color:0x76dfff,transparent:true,opacity:.7,roughness:.16,metalness:.28}),root=new THREE.Group(),rotors=[];
     const box=(size,pos,mat)=>addMesh(root,new THREE.BoxGeometry(size[0],size[1],size[2]),mat,pos),turret=(x,z,size)=>{addMesh(root,new THREE.CylinderGeometry(size*.65,size,size*.45,9),dark,[x,.58,z]);const gun=addMesh(root,new THREE.CylinderGeometry(.12,.2,size*1.35,8),dark,[x,.86,z+.72]);gun.rotation.x=Math.PI/2;addMesh(root,new THREE.SphereGeometry(.2,8,6),accent,[x,.86,z+size*1.4]);};
-    if(['carrier','battleship','iceCruiser','superCarrier','fortress','dreadnought','citadel'].includes(type)){
+    if(type==='stealth'){
+      // Low, angular stealth fighter silhouette.
+      box([1.05,.58,8.1],[0,0,0],dark);box([7.8,.2,2.6],[0,.04,.15],hull);box([2.35,.24,2.4],[0,.08,1.85],dark);
+      for(const side of [-1,1]){const fin=box([.2,1.05,1.4],[side*1.12,.48,2.65],hull);fin.rotation.z=side*.16;const engine=addMesh(root,new THREE.CylinderGeometry(.3,.38,1.45,9),dark,[side*.72,.05,3.15]);engine.rotation.x=Math.PI/2;addMesh(root,new THREE.SphereGeometry(.25,8,6),accent,[side*.72,.05,3.92]);}
+      const nose=addMesh(root,new THREE.ConeGeometry(.56,2.5,5),hull,[0,.02,-5.12]);nose.rotation.x=-Math.PI/2;addMesh(root,new THREE.SphereGeometry(.43,11,8),glass,[0,.42,-1.15],[.85,.6,1.35]);
+    }else if(['carrier','battleship','iceCruiser','superCarrier','fortress','dreadnought','citadel'].includes(type)){
       const s=type==='superCarrier'?1.3:type==='fortress'?1.18:type==='dreadnought'?1.12:type==='citadel'?1.08:1;box([5.2*s,.8,9*s],[0,0,0],hull);box([4.35*s,.25,7.2*s],[0,.52,0],dark);box([2.1*s,.96,2.25*s],[0,.92,-1.6*s],hull);box([1.1*s,.5,1.2*s],[0,1.62,-1.55*s],dark);
       const bow=addMesh(root,new THREE.ConeGeometry(2.55*s,3.2*s,5),hull,[0,.02,-5.35*s]);bow.rotation.x=-Math.PI/2;
       box([.18*s,.08,5.9*s],[0,.68,.25*s],accent);
@@ -419,8 +437,14 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
       addMesh(root,new THREE.SphereGeometry(3.3,16,12),hull,[0,.45,0],[1.2,.72,1.7]);box([4.3,.55,5.8],[0,-1.25,.2],dark);box([1.8,1.2,2],[0,-.45,-1],hull);for(const x of [-2.8,2.8]){const fin=box([.25,.3,2.8],[x,-.15,2],accent);fin.rotation.z=x>0?.3:-.3;}
     }else if(type==='twins'||type==='twinAces'){
       for(const x of [-3.1,3.1]){const craft=createAircraft(x<0?0x7650a8:0xb63d55,true,2);craft.scale.setScalar(1.95);craft.position.set(x,0,0);craft.rotation.y=Math.PI;root.add(craft);}
+    }else if(type==='bomber'){
+      // Broad, heavy bomber with four engines and a long armored fuselage.
+      box([2.45,.92,8.4],[0,0,.15],hull);box([12.4,.24,2.5],[0,.02,.05],hull);box([4.2,.3,1.7],[0,.12,3.05],dark);box([1.45,.5,1.5],[0,.63,-1.55],dark);
+      const nose=addMesh(root,new THREE.ConeGeometry(.9,2.5,7),hull,[0,.05,-5.25]);nose.rotation.x=-Math.PI/2;addMesh(root,new THREE.SphereGeometry(.62,12,8),glass,[0,.58,-1.28],[1,.62,1.15]);
+      for(const x of [-4.1,-1.7,1.7,4.1]){const engine=addMesh(root,new THREE.CylinderGeometry(.42,.52,2.1,10),dark,[x,-.08,.25]);engine.rotation.x=Math.PI/2;addMesh(root,new THREE.SphereGeometry(.24,8,6),accent,[x,-.08,1.4]);}
+      for(const x of [-3.4,3.4])turret(x,-1.8,.42);
     }else{
-      const craft=createAircraft(color,true,2);craft.scale.set(type==='bomber'?3.25:3,2.55,3.5);craft.rotation.y=Math.PI;root.add(craft);
+      const craft=createAircraft(color,true,2);craft.scale.set(3,2.55,3.5);craft.rotation.y=Math.PI;root.add(craft);
       for(const x of [-4.4,4.4]){const pod=addMesh(root,new THREE.CylinderGeometry(.45,.65,2.6,10),dark,[x,.05,.55]);pod.rotation.x=Math.PI/2;}
     }
     root.userData.rotors=rotors;return {mesh:root,type:type,rotors:rotors,radius:type==='omegaSpider'?8.5:['carrier','battleship','superCarrier','airship','fortress'].includes(type)?6.5:type==='spider'?7:5.4};
@@ -504,8 +528,8 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
     const ax=(keys.KeyA||keys.ArrowLeft?-1:0)+(keys.KeyD||keys.ArrowRight?1:0),az=(keys.KeyW||keys.ArrowUp?-1:0)+(keys.KeyS||keys.ArrowDown?1:0);
     const craft=CRAFTS[save.selectedCraft],boost=(keys.ShiftLeft||keys.ShiftRight||state.boost)?1:0,speed=16.5*craft.speed*(boost?1.58:1);
     if(touchTarget){player.position.x=THREE.MathUtils.damp(player.position.x,touchTarget.x,20,dt);player.position.z=THREE.MathUtils.damp(player.position.z,touchTarget.z,20,dt);}
-    else {const diagonal=ax!==0&&az!==0?Math.SQRT1_2:1,xBound=maxPlayerX();player.position.x=THREE.MathUtils.clamp(player.position.x+ax*speed*dt*diagonal,-xBound,xBound);player.position.z=THREE.MathUtils.clamp(player.position.z+az*speed*dt*diagonal,-26,19);}
-    player.position.z=THREE.MathUtils.clamp(player.position.z,-26,19);
+    else {const diagonal=ax!==0&&az!==0?Math.SQRT1_2:1,xBound=maxPlayerX();player.position.x=THREE.MathUtils.clamp(player.position.x+ax*speed*dt*diagonal,-xBound,xBound);player.position.z=THREE.MathUtils.clamp(player.position.z+az*speed*dt*diagonal,FLIGHT_Z_MIN,FLIGHT_Z_MAX);}
+    player.position.z=THREE.MathUtils.clamp(player.position.z,FLIGHT_Z_MIN,FLIGHT_Z_MAX);
     player.rotation.z=THREE.MathUtils.damp(player.rotation.z,THREE.MathUtils.clamp(-ax*.2,-.3,.3),7,dt);player.rotation.x=THREE.MathUtils.damp(player.rotation.x,THREE.MathUtils.clamp(az*.08,-.12,.12),6,dt);
     if(player.userData.flames){player.userData.flames.forEach(f=>{f.scale.y=.75+Math.random()*.55;f.material.opacity=.55+Math.random()*.4;});}
     if(state.invuln>0)state.invuln-=dt;player.visible=true;
@@ -527,12 +551,12 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
       if(e.phase==='wait'){e.delay-=dt;if(e.delay<=0){e.phase='approach';e.mesh.visible=true;}}
       if(e.phase==='approach'){
         e.z+=e.speed*dt;e.mesh.position.z=e.z;const p=THREE.MathUtils.clamp((e.z-e.startZ)/(e.turnZ-e.startZ),0,1);
-        if(e.path)e.mesh.position.x=e.path.side*(17-p*34)+e.path.offset*Math.sin(p*Math.PI)+Math.sin(e.time*1.2)*.12;else e.mesh.position.x=e.baseX+Math.sin(e.time*.85)*.32;
+        if(e.path){const eased=p*p*(3-2*p);e.mesh.position.x=THREE.MathUtils.lerp(e.path.fromX,e.path.toX,eased);}else e.mesh.position.x=e.baseX;
         e.mesh.rotation.y=Math.PI+(e.path?e.path.side*.22:0);e.mesh.rotation.z=Math.sin(e.time*1.1)*.08;
         if(e.z>=e.turnZ){e.phase='turn';e.turnT=0;e.turnFromX=e.mesh.position.x;e.turnFromZ=e.z;}
       }
       if(e.phase==='turn'){
-        e.turnT+=dt;const p=THREE.MathUtils.clamp(e.turnT/.82,0,1),smooth=p*p*(3-2*p);e.mesh.position.x=THREE.MathUtils.lerp(e.turnFromX,e.returnX,smooth);e.mesh.position.z=e.turnFromZ+Math.sin(p*Math.PI)*4.2;e.mesh.rotation.y=Math.PI*(1-p);e.mesh.rotation.z=Math.sin(p*Math.PI)*.58;
+        e.turnT+=dt;const p=THREE.MathUtils.clamp(e.turnT/1.05,0,1),smooth=p*p*(3-2*p);e.mesh.position.x=THREE.MathUtils.lerp(e.turnFromX,e.returnX,smooth);e.mesh.position.z=e.turnFromZ+Math.sin(p*Math.PI)*3.2;e.mesh.rotation.y=Math.PI*(1-p);e.mesh.rotation.z=Math.sin(p*Math.PI)*.58;
         if(p>=1){e.phase='return';e.mesh.rotation.y=0;}
       }else if(e.phase==='return'){
         e.z-=e.speed*dt;e.mesh.position.z=e.z;e.mesh.position.x=e.returnX+Math.sin(e.time*.7)*.2;e.mesh.rotation.y=0;e.mesh.rotation.z=Math.sin(e.time*.8)*.06;
@@ -610,7 +634,7 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
   }
   const flightRay=new THREE.Raycaster(),flightNdc=new THREE.Vector2(),flightPoint=new THREE.Vector3();renderer.domElement.style.touchAction='none';
   function maxPlayerX(){const half=Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))*camera.aspect*Math.max(30,camera.position.y-player.position.y);return THREE.MathUtils.clamp(half*.88,11,44);}
-  function movePlaneToFinger(e){const rect=renderer.domElement.getBoundingClientRect();flightNdc.set(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);flightRay.setFromCamera(flightNdc,camera);const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-player.position.y),hit=flightRay.ray.intersectPlane(plane,flightPoint);if(hit)touchTarget=new THREE.Vector3(THREE.MathUtils.clamp(hit.x,-maxPlayerX(),maxPlayerX()),player.position.y,THREE.MathUtils.clamp(hit.z,-26,19));}
+  function movePlaneToFinger(e){const rect=renderer.domElement.getBoundingClientRect();flightNdc.set(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);flightRay.setFromCamera(flightNdc,camera);const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-player.position.y),hit=flightRay.ray.intersectPlane(plane,flightPoint);if(hit)touchTarget=new THREE.Vector3(THREE.MathUtils.clamp(hit.x,-maxPlayerX(),maxPlayerX()),player.position.y,THREE.MathUtils.clamp(hit.z,FLIGHT_Z_MIN,FLIGHT_Z_MAX));}
   renderer.domElement.addEventListener('pointerdown',e=>{if(!touchDevice||!running||paused||e.pointerType==='mouse')return;e.preventDefault();flightPointer=e.pointerId;renderer.domElement.setPointerCapture(e.pointerId);movePlaneToFinger(e);});
   renderer.domElement.addEventListener('pointermove',e=>{if(touchDevice&&e.pointerId===flightPointer){e.preventDefault();movePlaneToFinger(e);}});
   const releaseFlightPointer=e=>{if(e.pointerId===flightPointer)flightPointer=null;};renderer.domElement.addEventListener('pointerup',releaseFlightPointer);renderer.domElement.addEventListener('pointercancel',releaseFlightPointer);

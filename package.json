@@ -1,6 +1,6 @@
 {
   "name": "aero-strike-3d",
-  "version": "1.1.9",
+  "version": "1.2.0",
   "private": true,
   "description": "A fast, original 3D arcade flight shooter for desktop and Android.",
   "main": "electron/main.cjs",
@@ -15,11 +15,23 @@
   "build": {
     "appId": "com.aerostrike.threed",
     "productName": "Aero Strike 3D",
-    "directories": { "output": "dist" },
-    "files": ["index.html", "electron/**/*"],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "electron/**/*"
+    ],
     "asar": true,
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "artifactName": "Aero-Strike-3D-Windows-Setup.exe"
     },
     "nsis": {
