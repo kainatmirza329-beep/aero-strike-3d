@@ -552,7 +552,7 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
       if(e.phase==='approach'){
         e.z+=e.speed*dt;e.mesh.position.z=e.z;const p=THREE.MathUtils.clamp((e.z-e.startZ)/(e.turnZ-e.startZ),0,1);
         if(e.path){const eased=p*p*(3-2*p);e.mesh.position.x=THREE.MathUtils.lerp(e.path.fromX,e.path.toX,eased);}else e.mesh.position.x=e.baseX;
-        e.mesh.rotation.y=Math.PI+(e.path?e.path.side*.22:0);e.mesh.rotation.z=Math.sin(e.time*1.1)*.08;
+        e.mesh.rotation.y=Math.PI;e.mesh.rotation.z=Math.sin(e.time*1.1)*.035;
         if(e.z>=e.turnZ){e.phase='turn';e.turnT=0;e.turnFromX=e.mesh.position.x;e.turnFromZ=e.z;}
       }
       if(e.phase==='turn'){
