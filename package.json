@@ -1,6 +1,6 @@
 {
   "name": "aero-strike-3d",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "A fast, original 3D arcade flight shooter for desktop and Android.",
   "main": "electron/main.cjs",

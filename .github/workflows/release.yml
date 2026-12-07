@@ -45,8 +45,8 @@ jobs:
           path: release
       - name: Publish APK download
         run: |
-          gh release view v1.2.0 >/dev/null 2>&1 || gh release create v1.2.0 --title "Aero Strike 3D 1.2.0" --notes "Adds a fixed rear flight lane, faster enemies, clean single-file and dual-corner formations, distinct stealth and bomber boss silhouettes, and preserves all 20 unique stage bosses. Android APK."
-          gh release upload v1.2.0 release/aero-strike-3d-android.apk --clobber
+          gh release view v1.2.1 >/dev/null 2>&1 || gh release create v1.2.1 --title "Aero Strike 3D 1.2.1" --notes "Fires straight parallel cannon rounds, makes shots follow the fighter current position, expands touch flight movement, and keeps staged enemy formations ahead of the player. Android APK."
+          gh release upload v1.2.1 release/aero-strike-3d-android.apk --clobber
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

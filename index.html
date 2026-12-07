@@ -127,7 +127,7 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
   let renderer,scene,camera,clock,terrain,terrainTexture,waterTexture,player,previewEnemies=[],starField,blastNoiseBuffer=null,playerVitalsPoint=null;
   let enemies=[],projectiles=[],pickups=[],particles=[],landProps=[],waterPatches=[],groundEnemies=[],clouds=[];
   let selectedStage=Math.min(STAGES.length-1,Number(save.unlockedStage)||0),running=false,paused=false,mode='campaign',audioCtx=null,toastTimer=0,lastShot=0,animationStarted=false,frameFaultReported=false,musicTimer=null,musicNodes=[],musicStep=0;
-  const FLIGHT_Z_MIN=4.5,FLIGHT_Z_MAX=14.5;
+  const FLIGHT_Z_MIN=-80,FLIGHT_Z_MAX=19;
   const state={stage:0,time:0,score:0,kills:0,stars:0,rescued:0,hull:100,shield:100,bombs:2,lives:3,spawned:0,nextSpawn:1,rescueAt:10,boss:null,bossSpawned:false,invuln:0,shake:0,fire:false,boost:false,endlessWave:1,fireCooldown:0};
   let flightPointer=null,touchTarget=null;
   const keys=Object.create(null),touchDevice=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0,viewport=$('viewport');
@@ -375,13 +375,13 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
     g.rotation.y=Math.PI;return g;
   }
   function spawnEnemy(kind,xOverride,zOverride,path,delay){
-    if(enemies.length>26)return;const type=kind||'fighter',mesh=makeEnemyMesh(type),x=xOverride===undefined?(Math.random()-.5)*13:xOverride,z=zOverride===undefined?-78-Math.random()*5:zOverride,diff=1+state.stage*.12,baseHp=type==='bomber'?64:type==='ace'?35:type==='helicopter'?42:type==='drone'?28:25,wait=delay||0;
+    if(enemies.length>26)return;const type=kind||'fighter',mesh=makeEnemyMesh(type),x=xOverride===undefined?(Math.random()-.5)*13:xOverride,z=zOverride===undefined?Math.min(-78-Math.random()*5,(player?player.position.z:9)-68):zOverride,diff=1+state.stage*.12,baseHp=type==='bomber'?64:type==='ace'?35:type==='helicopter'?42:type==='drone'?28:25,wait=delay||0;
     mesh.position.set(x,4.1,z);mesh.visible=wait<=0;scene.add(mesh);const hp=baseHp*diff;
-    enemies.push({mesh,kind:type,hp:hp,maxHp:hp,baseX:x,startZ:z,z:z,path:path||null,phase:wait>0?'wait':'approach',delay:wait,turnZ:-39+Math.min(3,state.stage*.16),turnT:0,turnFromX:x,turnFromZ:-39,returnX:path?path.toX:THREE.MathUtils.clamp(-x*.72,-7,7),returnEnd:-78,speed:13.5+state.stage*.24+Math.random()*.9,time:Math.random()*4,shoot:1.05+Math.random()*.45,points:type==='bomber'?180:type==='helicopter'?160:100});
+    enemies.push({mesh,kind:type,hp:hp,maxHp:hp,baseX:x,startZ:z,z:z,path:path||null,phase:wait>0?'wait':'approach',delay:wait,turnZ:Math.min(-39,(player?player.position.z:9)-20),turnT:0,turnFromX:x,turnFromZ:-39,returnX:path?path.toX:THREE.MathUtils.clamp(-x*.72,-7,7),returnEnd:z-4,speed:13.5+state.stage*.24+Math.random()*.9,returnSpeed:32+state.stage*.3,time:Math.random()*4,shoot:1.05+Math.random()*.45,points:type==='bomber'?180:type==='helicopter'?160:100});
   }
   function spawnEnemyFormation(){
     if(enemies.length>18)return;
-    const depth=-74,wave=state.spawned,cornerLanes=wave%2===1,heavy=state.stage>=4&&wave%4===3;
+    const depth=Math.min(-74,player.position.z-68),wave=state.spawned,cornerLanes=wave%2===1,heavy=state.stage>=4&&wave%4===3;
     const types=['fighter','fighter','fighter',state.stage>=2&&wave%3===2?'ace':'fighter'];
     if(state.stage>=6&&heavy)types[3]='bomber';
     if(state.stage>=9&&wave%5===4)types[1]='helicopter';
@@ -462,9 +462,9 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
   }
   function firePlayerVolley(){
     const power=CRAFTS[save.selectedCraft].power,level=Math.min(5,save.upgrades.gun+(state.tempGun||0)),n=level>=3?3:2;
-    let groundTarget=null,targetScore=Infinity;for(const e of groundEnemies){const dz=player.position.z-e.mesh.position.z,dx=Math.abs(player.position.x-e.mesh.position.x),score=dz+dx*.72;if(dz>3&&dz<88&&dx<38&&score<targetScore){targetScore=score;groundTarget=e;}}
-    for(let i=0;i<n;i++){const offset=(i-(n-1)/2)*.68,start=new THREE.Vector3(player.position.x+offset,player.position.y+.08,player.position.z-2.05);let velocity=new THREE.Vector3(offset*.6,0,-86);if(groundTarget){const target=new THREE.Vector3(groundTarget.mesh.position.x,groundTarget.mesh.position.y+groundTarget.hitHeight,groundTarget.mesh.position.z);velocity=target.sub(start).normalize().multiplyScalar(88);}fireProjectile(start.x,start.y,start.z,velocity,false,(13+level*4)*power);}
-    if(level>=4){fireProjectile(player.position.x-1.28,player.position.y+.02,player.position.z-.85,new THREE.Vector3(-8,0,-72),false,12*power,0xffd36e);fireProjectile(player.position.x+1.28,player.position.y+.02,player.position.z-.85,new THREE.Vector3(8,0,-72),false,12*power,0xffd36e);}
+    // Keep every cannon round parallel to the aircraft heading; no ground-target homing.
+    for(let i=0;i<n;i++){const offset=(i-(n-1)/2)*.68,start=new THREE.Vector3(player.position.x+offset,player.position.y+.08,player.position.z-2.05);fireProjectile(start.x,start.y,start.z,new THREE.Vector3(0,0,-86),false,(13+level*4)*power);}
+    if(level>=4){fireProjectile(player.position.x-1.28,player.position.y+.02,player.position.z-.85,new THREE.Vector3(0,0,-72),false,12*power,0xffd36e);fireProjectile(player.position.x+1.28,player.position.y+.02,player.position.z-.85,new THREE.Vector3(0,0,-72),false,12*power,0xffd36e);}
     const now=performance.now();if(now-lastShot>140){playSound('shot');lastShot=now;}
   }
   function enemyFire(x,z,speed,spread,originY){
@@ -527,7 +527,7 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
   function updatePlayer(dt){
     const ax=(keys.KeyA||keys.ArrowLeft?-1:0)+(keys.KeyD||keys.ArrowRight?1:0),az=(keys.KeyW||keys.ArrowUp?-1:0)+(keys.KeyS||keys.ArrowDown?1:0);
     const craft=CRAFTS[save.selectedCraft],boost=(keys.ShiftLeft||keys.ShiftRight||state.boost)?1:0,speed=16.5*craft.speed*(boost?1.58:1);
-    if(touchTarget){player.position.x=THREE.MathUtils.damp(player.position.x,touchTarget.x,20,dt);player.position.z=THREE.MathUtils.damp(player.position.z,touchTarget.z,20,dt);}
+    if(touchTarget){const dx=touchTarget.x-player.position.x,dz=touchTarget.z-player.position.z,distance=Math.hypot(dx,dz),step=30*dt;if(distance<=step||distance===0){player.position.x=touchTarget.x;player.position.z=touchTarget.z;}else{player.position.x+=dx/distance*step;player.position.z+=dz/distance*step;}}
     else {const diagonal=ax!==0&&az!==0?Math.SQRT1_2:1,xBound=maxPlayerX();player.position.x=THREE.MathUtils.clamp(player.position.x+ax*speed*dt*diagonal,-xBound,xBound);player.position.z=THREE.MathUtils.clamp(player.position.z+az*speed*dt*diagonal,FLIGHT_Z_MIN,FLIGHT_Z_MAX);}
     player.position.z=THREE.MathUtils.clamp(player.position.z,FLIGHT_Z_MIN,FLIGHT_Z_MAX);
     player.rotation.z=THREE.MathUtils.damp(player.rotation.z,THREE.MathUtils.clamp(-ax*.2,-.3,.3),7,dt);player.rotation.x=THREE.MathUtils.damp(player.rotation.x,THREE.MathUtils.clamp(az*.08,-.12,.12),6,dt);
@@ -550,16 +550,17 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
       e.time+=dt;e.shoot-=dt;
       if(e.phase==='wait'){e.delay-=dt;if(e.delay<=0){e.phase='approach';e.mesh.visible=true;}}
       if(e.phase==='approach'){
+        e.turnZ=Math.min(e.turnZ,player.position.z-20);
         e.z+=e.speed*dt;e.mesh.position.z=e.z;const p=THREE.MathUtils.clamp((e.z-e.startZ)/(e.turnZ-e.startZ),0,1);
         if(e.path){const eased=p*p*(3-2*p);e.mesh.position.x=THREE.MathUtils.lerp(e.path.fromX,e.path.toX,eased);}else e.mesh.position.x=e.baseX;
         e.mesh.rotation.y=Math.PI;e.mesh.rotation.z=Math.sin(e.time*1.1)*.035;
         if(e.z>=e.turnZ){e.phase='turn';e.turnT=0;e.turnFromX=e.mesh.position.x;e.turnFromZ=e.z;}
       }
       if(e.phase==='turn'){
-        e.turnT+=dt;const p=THREE.MathUtils.clamp(e.turnT/1.05,0,1),smooth=p*p*(3-2*p);e.mesh.position.x=THREE.MathUtils.lerp(e.turnFromX,e.returnX,smooth);e.mesh.position.z=e.turnFromZ+Math.sin(p*Math.PI)*3.2;e.mesh.rotation.y=Math.PI*(1-p);e.mesh.rotation.z=Math.sin(p*Math.PI)*.58;
+        e.turnT+=dt;const p=THREE.MathUtils.clamp(e.turnT/1.05,0,1),smooth=p*p*(3-2*p);e.mesh.position.x=THREE.MathUtils.lerp(e.turnFromX,e.returnX,smooth);e.z-=(e.returnSpeed||32)*dt;e.mesh.position.z=e.z;e.mesh.rotation.y=Math.PI*(1-p);e.mesh.rotation.z=Math.sin(p*Math.PI)*.58;
         if(p>=1){e.phase='return';e.mesh.rotation.y=0;}
       }else if(e.phase==='return'){
-        e.z-=e.speed*dt;e.mesh.position.z=e.z;e.mesh.position.x=e.returnX+Math.sin(e.time*.7)*.2;e.mesh.rotation.y=0;e.mesh.rotation.z=Math.sin(e.time*.8)*.06;
+        e.z-=(e.returnSpeed||32)*dt;e.mesh.position.z=e.z;e.mesh.position.x=e.returnX+Math.sin(e.time*.7)*.2;e.mesh.rotation.y=0;e.mesh.rotation.z=Math.sin(e.time*.8)*.06;
       }
       e.mesh.position.y=4.1+Math.sin(e.time*2)*.14;if(e.mesh.userData.rotor)e.mesh.userData.rotor.rotation.y+=dt*13;
       if(e.shoot<=0&&e.phase!=='wait'&&e.phase!=='return'&&e.z>-47&&e.z<-28){enemyFire(e.mesh.position.x,e.z+1.1,18+state.stage*.32,e.kind==='ace'?.16:0);e.shoot=(e.kind==='bomber'?1.9:2.25)+Math.random()*.7;}
@@ -570,7 +571,7 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
     projectiles.slice().forEach(p=>{p.mesh.position.addScaledVector(p.v,dt);p.life-=dt;let remove=p.life<=0||Math.abs(p.mesh.position.x)>180||p.mesh.position.z>28||p.mesh.position.z< -220;
       if(!remove&&p.enemy&&p.mesh.position.distanceTo(player.position)<1.15){damagePlayer(p.damage);remove=true;}
       if(!remove&&!p.enemy){for(const e of enemies){if(Math.hypot(p.mesh.position.x-e.mesh.position.x,p.mesh.position.z-e.mesh.position.z)<1.25){e.hp-=p.damage;remove=true;if(e.hp<=0)destroyEnemy(e);else addBurst(p.mesh.position,0x65e5ff,false,true);break;}}
-        if(!remove){for(const e of groundEnemies){const target=new THREE.Vector3(e.mesh.position.x,e.mesh.position.y+e.hitHeight,e.mesh.position.z);if(p.mesh.position.distanceTo(target)<e.radius){e.hp-=p.damage;remove=true;if(e.hp<=0)destroyGroundEnemy(e);else addBurst(target,0xffb75e,false,true);break;}}}
+        if(!remove){for(const e of groundEnemies){const target=new THREE.Vector3(e.mesh.position.x,e.mesh.position.y+e.hitHeight,e.mesh.position.z);if(Math.hypot(p.mesh.position.x-target.x,p.mesh.position.z-target.z)<e.radius){e.hp-=p.damage;remove=true;if(e.hp<=0)destroyGroundEnemy(e);else addBurst(target,0xffb75e,false,true);break;}}}
         if(!remove&&state.boss&&p.mesh.position.distanceTo(state.boss.mesh.position)<state.boss.radius){state.boss.hp-=p.damage;state.score+=4;remove=true;refreshHud();}}
       if(remove){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();projectiles.splice(projectiles.indexOf(p),1);}
     });
