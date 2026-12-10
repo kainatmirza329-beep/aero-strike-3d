@@ -10,7 +10,7 @@ android {
         applicationId 'com.aerostrike.game'
         minSdk 23
         targetSdk 28
-        versionCode 14
-        versionName '1.2.2'
+        versionCode 15
+        versionName '1.2.3'
     }
 }

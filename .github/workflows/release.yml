@@ -45,8 +45,8 @@ jobs:
           path: release
       - name: Publish APK download
         run: |
-          gh release view v1.2.2 >/dev/null 2>&1 || gh release create v1.2.2 --title "Aero Strike 3D 1.2.2" --notes "Separates sea lanes from dry terrain, places ships and land bosses on the right surfaces, moves ground targets into reachable firing lanes, and gives incoming enemy formations a longer attack window with rising stage difficulty. Android APK."
-          gh release upload v1.2.2 release/aero-strike-3d-android.apk --clobber
+          gh release view v1.2.3 >/dev/null 2>&1 || gh release create v1.2.3 --title "Aero Strike 3D 1.2.3" --notes "Widens and stabilizes ship-stage rivers, slows forward scrolling and touch movement, lowers tank durability, and adds ground-level tank explosions with ash. Android APK."
+          gh release upload v1.2.3 release/aero-strike-3d-android.apk --clobber
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
